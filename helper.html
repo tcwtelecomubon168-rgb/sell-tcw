@@ -211,7 +211,7 @@ function extract(rows){
   const top = rows.slice(0,h).flat().map(v=>String(v||'').replace(/\s+/g,' ').trim()).filter(Boolean);
   const uniq = [...new Set(top)];
   const title = uniq.find(t=>/ราคาขายประจำเดือน/.test(t) && /25\d\d/.test(t)) || uniq.find(t=>/ประจำเดือน/.test(t)) || '';
-  const upd = uniq.find(t=>/อัพเดท|อัปเดต/.test(t)) || '';
+  const upd = uniq.find(t=>/^(อัพเดท|อัปเดต)/.test(t)) || '';
   const company = uniq.filter(t=>/สำนักงานใหญ่|เลขที่|ศูนย์จำหน่าย|^\d{3}-\d{7}/.test(t));
 
   const list = [];
@@ -269,6 +269,18 @@ function render(){
 
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+/* ชื่อเดือนปัจจุบัน (ไทย พ.ศ.) — คำนวณจากวันที่ปัจจุบัน ไม่ต้องแก้ในชีต */
+function thisMonth(){
+  const MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const d = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Bangkok'}));
+  return MONTHS[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+}
+function setTitle(prefix){
+  const m = thisMonth();
+  $('title').innerHTML = esc(prefix) + ' <span>' + m + '</span>';
+  document.title = prefix + ' ' + m + ' | TCW Telecom';
+}
+
 let lastSig = '';
 const STORE_KEY = 'tcw_helper_v1';
 function apply(res){
@@ -277,15 +289,8 @@ function apply(res){
     const { list, title, company, upd: updText } = extract(res.rows);
     if (updText) $('sub').textContent = 'เรียน ท่านตัวแทนจำหน่าย · ' + updText;
     items = list;
-    if (title){
-      const m = title.replace(/\s+/g,' ').match(/ประจำเดือน\s*(.+)$/);
-      const month = m ? m[1].trim() : '';
-      $('title').innerHTML = 'ใบราคา Helper ประจำเดือน' + (month ? ' <span>'+esc(month)+'</span>' : '');
-      document.title = 'ใบราคา Helper ประจำเดือน ' + month + ' | TCW Telecom';
-    }
     if (company.length) $('companyInfo').textContent = company.map(s=>s.replace(/\s+/g,' ').trim()).join('\n');
-    const upd = res.updated ? new Date(res.updated) : new Date();
-    $('stat').textContent = `${items.length} รายการ · อัปเดต ${upd.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}`;
+    $('stat').textContent = `${items.length} รายการ`;
     render();
   }catch(e){ showErr(e.message); }
 }
@@ -318,6 +323,7 @@ if (COMPANY_LOGO) document.querySelector('.logo').innerHTML = `<img src="${esc(C
 $('q').addEventListener('input', render);
 $('chips').addEventListener('click', e=>{ const b=e.target.closest('.chip'); if(b){ brand=b.dataset.b; render(); } });
 // แสดงราคาชุดล่าสุดที่จำไว้ในเครื่องทันที แล้วค่อยดึงราคาใหม่จากชีต
+setTitle('ใบราคา Helper ประจำเดือน');
 try{ const c = JSON.parse(localStorage.getItem(STORE_KEY)||'null'); if (c && c.rows) apply(c); }catch(e){}
 load();
 if (AUTO_REFRESH_SEC>0) setInterval(()=>{ if(!document.hidden) load(true); }, AUTO_REFRESH_SEC*1000);
