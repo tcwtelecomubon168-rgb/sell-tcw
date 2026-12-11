@@ -201,7 +201,7 @@ function extract(rows){
 
   // ข้อมูลส่วนหัว (ชื่อเดือน / ที่อยู่บริษัท)
   const top = rows.slice(0,h).map(r=>r.find(v=>v)||'').filter(Boolean);
-  const updText = rows.slice(0,h).flat().map(v=>String(v||'').replace(/\s+/g,' ').trim()).find(t=>/^(อัพเดท|อัปเดต)/.test(t)) || '';
+  const updText = rows.slice(0,h).flat().map(v=>String(v||'').replace(/\s+/g,' ').trim()).find(t=>/^(อัพเดท|อัปเดต)\s*\d/.test(t)) || '';
   const title = top.find(t=>/ราคาส่งประจำเดือน/.test(t)) || top.find(t=>/ประจำเดือน/.test(t)) || '';
   const company = top.filter(t=>/บริษัท|ที่อยู่|อำเภอ|จังหวัด|โทร/.test(t) && !/^บริษัท/.test(t));
 
